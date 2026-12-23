@@ -1,0 +1,12 @@
+{
+  "name": "prompt-pet",
+  "description": "Prompt Pet, a pixel cat beside the prompt",
+  "owner": { "name": "outrider007" },
+  "plugins": [
+    {
+      "name": "prompt-pet",
+      "source": "./",
+      "description": "A pixel cat beside your prompt, in English and Czech"
+    }
+  ]
+}
