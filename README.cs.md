@@ -2,10 +2,10 @@
 
 [English](README.md) · **Česky**
 
-Pixelová kočka, která sedí vedle promptu v [Claude Code](https://claude.com/claude-code). Mrká, ťapká, když
-Claude pracuje, raduje se, když skončí, a usne, když je klid. Klikni na ni a ukáže ti tlapku.
+Pixelový mazlíček do [Claude Code](https://claude.com/claude-code): kočka, která sedí vedle promptu. Mrká, ťapká,
+když Claude pracuje, raduje se, když skončí, a usne, když je klid. Klikni na ni a ukáže ti tlapku.
 
-![Všechny kočky a co udělají po kliknutí](docs/cats.png)
+![Kočka mrká, pracuje, raduje se, ukáže tlapku a usne, pak se vystřídají ostatní](docs/demo.gif)
 
 ## Instalace
 
@@ -35,6 +35,8 @@ se tě Claude Code na něco ptá nebo když je okno moc úzké.
 | `/pet schovej`, `/pet ukaz` | schová ji, vrátí ji zpátky |
 | `/pet jazyk en` | přepne do angličtiny |
 | `/pet pomoc` | ukáže tenhle přehled |
+
+![Všechny kočky a co udělají po kliknutí](docs/cats.png)
 
 Každý chat má svou kočku a pamatuje si ji. Nový chat začne s naposledy použitou.
 

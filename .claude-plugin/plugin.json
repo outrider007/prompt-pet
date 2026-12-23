@@ -1,7 +1,7 @@
 {
   "name": "prompt-pet",
   "version": "1.0.0",
-  "description": "A pixel cat beside your prompt: it blinks, works with you, sleeps, and shows its paw when clicked. Control it with /pet, in English or Czech, and Claude can draw your own cat from a photo.",
+  "description": "A pixel pet beside your prompt. It blinks, paws along while Claude works, falls asleep when it is quiet, and shows its paw when you click it. Pick one of eight cats with /pet, or have Claude draw your own from a photo. In English and Czech.",
   "author": { "name": "outrider007" },
   "license": "MIT",
   "types": "./types/index.d.ts"

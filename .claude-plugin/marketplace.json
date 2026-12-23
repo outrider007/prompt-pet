@@ -1,12 +1,12 @@
 {
   "name": "prompt-pet",
-  "description": "Prompt Pet, a pixel cat beside the prompt",
+  "description": "Prompt Pet, a pixel pet beside the prompt",
   "owner": { "name": "outrider007" },
   "plugins": [
     {
       "name": "prompt-pet",
       "source": "./",
-      "description": "A pixel cat beside your prompt, in English and Czech"
+      "description": "A pixel pet beside your prompt. It blinks, paws along while Claude works, falls asleep when it is quiet, and shows its paw when you click it. Pick one of eight cats with /pet, or have Claude draw your own from a photo. In English and Czech."
     }
   ]
 }

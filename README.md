@@ -2,11 +2,11 @@
 
 **English** · [Česky](README.cs.md)
 
-A pixel cat that sits beside your prompt in [Claude Code](https://claude.com/claude-code). It blinks, paws along
-while Claude works, is glad when the work is done, and falls asleep when it is quiet. Click it and it shows you
-its paw.
+A pixel pet for [Claude Code](https://claude.com/claude-code): a cat that sits beside your prompt. It blinks, paws
+along while Claude works, is glad when the work is done, and falls asleep when it is quiet. Click it and it shows
+you its paw.
 
-![All the cats, and what they do after a click](docs/cats.png)
+![The cat blinks, works, is glad, shows its paw and falls asleep, then the other cats take turns](docs/demo.gif)
 
 ## Install
 
@@ -36,6 +36,8 @@ asks you something, or when the window is too narrow.
 | `/pet hide`, `/pet show` | hides it, brings it back |
 | `/pet lang cs` | switches to Czech |
 | `/pet help` | shows all of this |
+
+![All the cats, and what they do after a click](docs/cats.png)
 
 Each chat keeps its own cat. A new chat starts with the last one you used.
 
