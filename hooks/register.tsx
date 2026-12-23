@@ -5,7 +5,7 @@ import type { Cat, Custom, Lang, Look } from '../types'
 
 import { CATS, DEFAULT_CAT } from './cats'
 import { loadCustom } from './custom'
-import { draw, SIZE } from './sprites'
+import { draw, paint, SIZE } from './sprites'
 import { COMMAND, inLang, plain, TEXTS, VERBS } from './texts'
 
 const TICK_MS = 700
@@ -348,14 +348,14 @@ export const register: Register = on => {
     const mine = (await read($, custom)).cats
     const cat = own(mine, id) ?? own(CATS, id) ?? CATS[DEFAULT_CAT]
     if (cat === undefined) return next(e)
-    const rows = draw(cat, await read($, look))
+    const seen = await read($, look)
 
     return (
       <Box flexDirection="column" width={SIZE.width}>
         <Client
           key="pet"
           module="./pet.tsx"
-          props={{ rows }}
+          props={e.surface === 'desktop' ? { painting: paint(cat, seen) } : { rows: draw(cat, seen) }}
           width={SIZE.width}
           height={SIZE.height}
         />

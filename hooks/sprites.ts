@@ -1,4 +1,4 @@
-import type { Cat, Look, Mood, Run } from '../types'
+import type { Cat, Fill, Look, Mood, Painting, Run } from '../types'
 
 import { HEIGHT, pixels, WIDTH } from './compose'
 
@@ -13,6 +13,9 @@ const EFFECTS: Partial<Record<Mood, readonly [Run, Run]>> = {
 }
 // Between the ears where that is free, else in a corner.
 const EFFECT_SPOTS = [6, 12, 0]
+
+const effectSpot = (grid: (string | undefined)[][]): number | undefined =>
+  EFFECT_SPOTS.find(x => grid[0]?.[x] === undefined && grid[1]?.[x] === undefined)
 
 // Two pixels, one above the other, share one character.
 const half = (top: string | undefined, bottom: string | undefined): Run => {
@@ -29,9 +32,30 @@ export const draw = (cat: Cat, { mood, frame }: Look): Run[][] => {
     Array.from({ length: SIZE.width }, (_, x) => half(grid[y * 2]?.[x], grid[y * 2 + 1]?.[x])),
   )
   const effect = EFFECTS[mood]?.[frame]
+  const spot = effectSpot(grid)
   const [top] = rows
-  const spot = EFFECT_SPOTS.find(x => top?.[x]?.text === ' ')
   if (effect !== undefined && top !== undefined && spot !== undefined) top[spot] = effect
 
   return rows
+}
+
+/**
+ * The same drawing as filled boxes, for the desktop app: half blocks are letters
+ * there, and their soft edges leave hairlines between the pixels.
+ */
+export const paint = (cat: Cat, { mood, frame }: Look): Painting => {
+  const grid = pixels(cat, mood, frame)
+  const fills = grid.flatMap((row, y) =>
+    row.reduce<Fill[]>((found, color, x) => {
+      const last = found.at(-1)
+      if (color === undefined) return found
+      if (last?.color !== color || last.x + last.width !== x) return [...found, { x, y, width: 1, color }]
+
+      return [...found.slice(0, -1), { ...last, width: last.width + 1 }]
+    }, []),
+  )
+  const effect = EFFECTS[mood]?.[frame]
+  const spot = effectSpot(grid)
+
+  return effect === undefined || spot === undefined ? { fills } : { fills, sign: { x: spot, ...effect } }
 }

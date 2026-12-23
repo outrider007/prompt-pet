@@ -6,6 +6,11 @@ export type Localized = string | { cs?: string; en?: string }
 /** One run of text in one color; `bg` colors the lower half of the cell. */
 export type Run = { text: string; color?: string; bg?: string }
 
+/** Pixels of one color side by side, counted in pixels from the top left. */
+export type Fill = { x: number; y: number; width: number; color: string }
+/** A drawing in filled boxes; `sign` stands in the top row, at column `x`. */
+export type Painting = { fills: Fill[]; sign?: Run & { x: number } }
+
 /** Rows of a drawing: 13 characters each, one character per pixel. */
 export type Rows = readonly string[]
 

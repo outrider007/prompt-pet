@@ -2,6 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import { CATS } from '../hooks/cats'
 import { checkCat, HEIGHT, pixels, WIDTH } from '../hooks/compose'
+import { paint } from '../hooks/sprites'
 
 const MOODS = ['idle', 'blink', 'work', 'happy', 'love', 'sleep'] as const
 const FOLDER = '/home/me/.claude/prompt-pets'
@@ -49,14 +50,15 @@ const run = async ($: any, args = ''): Promise<string> =>
 /** Everything drawn in the cell; empty while the cat hides. */
 const drawn = async ($: any, surface: 'terminal' | 'desktop' = 'terminal'): Promise<boolean> => {
   const ui = await $.ui.mount(cell(surface))
-  const found = await ui.find({ type: 'Text', text: /▀/, in: 'pet' }).catch(() => undefined)
+  const wanted = surface === 'desktop' ? { type: 'Box' } : { type: 'Text', text: /▀/ }
+  const found = await ui.find({ ...wanted, in: 'pet' }).catch(() => undefined)
   await ui.unmount()
 
   return found !== undefined
 }
 
-const sign = async ($: any, text: RegExp): Promise<boolean> => {
-  const ui = await $.ui.mount(cell('terminal'))
+const sign = async ($: any, text: RegExp, surface: 'terminal' | 'desktop' = 'terminal'): Promise<boolean> => {
+  const ui = await $.ui.mount(cell(surface))
   const found = await ui.find({ type: 'Text', text, in: 'pet' })
   await ui.unmount()
 
@@ -86,20 +88,32 @@ test('the cat is drawn in the terminal and on the desktop, and hides', async ($,
   expect(await drawn($)).toBe(true)
 })
 
+test('on the desktop it is filled boxes that cover the same pixels', async () => {
+  for (const cat of Object.values(CATS)) {
+    for (const mood of MOODS) {
+      const covered = pixels(cat, mood, 0).map(row => row.map(() => undefined as string | undefined))
+      for (const { x, y, width, color } of paint(cat, { mood, frame: 0 }).fills) {
+        for (let at = x; at < x + width; at += 1) covered[y]![at] = color
+      }
+      expect(covered).toEqual(pixels(cat, mood, 0))
+    }
+  }
+})
+
 test('it falls asleep after three quiet minutes', async ($, on) => {
   const clock = await setup($, on)
   await clock.advance(185_000)
   expect(await sign($, /z/i)).toBe(true)
 })
 
-test('a click pleases it, and that passes', async ($, on) => {
+for (const surface of ['terminal', 'desktop'] as const) test(`a click pleases it on the ${surface}, and that passes`, async ($, on) => {
   const clock = await setup($, on)
-  const ui = await ($ as any).ui.mount(cell('terminal'))
+  const ui = await ($ as any).ui.mount(cell(surface))
   await ui.pointer({ type: 'down', x: 3, y: 1, button: 'left' })
   await ui.unmount()
-  expect(await sign($, /♥/)).toBe(true)
+  expect(await sign($, /♥/, surface)).toBe(true)
   await clock.advance(6_000)
-  expect(await sign($, /♥/)).toBe(false)
+  expect(await sign($, /♥/, surface)).toBe(false)
 })
 
 test('the language follows the system and can be switched', async ($, on) => {
