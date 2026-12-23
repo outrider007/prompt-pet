@@ -1,19 +1,20 @@
 #!/usr/bin/env node
-// Checks a cat and draws every mood of it into a PNG. Needs Node 22.18 or newer
+// Checks a pet and draws every mood of it into a PNG. Needs Node 22.18 or newer
 // (it reads the mod's own .ts files), and nothing installed.
 //
-//   node preview.mjs <cat.json | built-in id> [out.png]
-//   node preview.mjs --dump <built-in id>      its JSON, a start for a new cat
-//   node preview.mjs --all [out.png]           all built-in cats side by side
+//   node preview.mjs <pet.json | built-in id> [out.png]
+//   node preview.mjs --dump <built-in id>      its JSON, a start for a new pet
+//   node preview.mjs --all [out.png]           all built-in pets, two rows per species
 import { readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { crc32, deflateSync } from 'node:zlib'
 
-import { CATS } from '../../../hooks/cats.ts'
 import { checkCat, HEIGHT, pixels, WIDTH } from '../../../hooks/compose.ts'
+import { PETS, SPECIES } from '../../../hooks/pets/index.ts'
 
 const SCALE = 12
+const SMALL_SCALE = 8
 const BACKGROUND = '#16161e'
 const SHOTS = [
   ['idle', 0],
@@ -30,12 +31,12 @@ const fail = message => {
 }
 
 const load = what => {
-  if (Object.hasOwn(CATS, what)) return CATS[what]
+  if (Object.hasOwn(PETS, what)) return PETS[what]
   let cat
   try {
     cat = JSON.parse(readFileSync(what, 'utf8'))
   } catch (error) {
-    fail(`${what}: ${error.message}\nBuilt-in cats: ${Object.keys(CATS).join(', ')}`)
+    fail(`${what}: ${error.message}\nBuilt-in pets: ${Object.keys(PETS).join(', ')}`)
   }
   const problems = checkCat(cat)
   if (problems.length > 0) fail(problems.map(one => `✘ ${one}`).join('\n'))
@@ -53,13 +54,13 @@ const chunk = (type, data) => {
   return Buffer.concat([length, body, sum])
 }
 
-const png = grid => {
-  const width = grid[0].length * SCALE
-  const height = grid.length * SCALE
+const png = (grid, scale) => {
+  const width = grid[0].length * scale
+  const height = grid.length * scale
   const lines = grid.flatMap(row => {
-    const line = [0, ...row.flatMap(color => Array(SCALE).fill([1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16))).flat())]
+    const line = [0, ...row.flatMap(color => Array(scale).fill([1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16))).flat())]
 
-    return Array(SCALE).fill(Buffer.from(line))
+    return Array(scale).fill(Buffer.from(line))
   })
   const header = Buffer.alloc(13)
   header.writeUInt32BE(width, 0)
@@ -94,19 +95,20 @@ const sheet = rows => {
 }
 
 const [first, second] = process.argv.slice(2)
-if (first === undefined) fail('Usage: node preview.mjs <cat.json | built-in id> [out.png]')
+if (first === undefined) fail('Usage: node preview.mjs <pet.json | built-in id> [out.png]')
 
 if (first === '--dump') {
-  if (!Object.hasOwn(CATS, second ?? '')) fail(`Built-in cats: ${Object.keys(CATS).join(', ')}`)
-  // The built-in cat keeps its own names.
-  const { english, aliases, ...cat } = CATS[second]
+  if (!Object.hasOwn(PETS, second ?? '')) fail(`Built-in pets: ${Object.keys(PETS).join(', ')}`)
+  // The built-in pet keeps its own names.
+  const { english, aliases, ...cat } = PETS[second]
   console.log(JSON.stringify(cat, null, 2))
 } else {
   const out = second ?? join(tmpdir(), 'prompt-pet-preview.png')
+  const ofSpecies = species => Object.values(PETS).filter(pet => pet.species === species)
   const rows =
     first === '--all'
-      ? ['idle', 'love'].map(mood => Object.values(CATS).map(cat => pixels(cat, mood, 0)))
+      ? SPECIES.flatMap(species => ['idle', 'love'].map(mood => ofSpecies(species).map(pet => pixels(pet, mood, 0))))
       : [SHOTS.map(([mood, frame]) => pixels(load(first), mood, frame))]
-  writeFileSync(out, png(sheet(rows)))
-  console.log(first === '--all' ? out : `✔ The cat is fine. Left to right: ${SHOTS.map(shot => shot.join(' ')).join(', ')}\n${out}`)
+  writeFileSync(out, png(sheet(rows), first === '--all' ? SMALL_SCALE : SCALE))
+  console.log(first === '--all' ? out : `✔ The pet is fine. Left to right: ${SHOTS.map(shot => shot.join(' ')).join(', ')}\n${out}`)
 }

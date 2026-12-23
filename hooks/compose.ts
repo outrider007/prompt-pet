@@ -1,4 +1,4 @@
-import type { Cat, Mood, Rows } from '../types'
+import type { Cat, Mood, Rows, Species } from '../types'
 
 // Turns a cat into pixels, and checks one a person wrote. This file imports
 // types only, so skills/design-pet/scripts/preview.mjs can run it in Node.
@@ -6,6 +6,7 @@ import type { Cat, Mood, Rows } from '../types'
 export const WIDTH = 13
 export const HEIGHT = 12
 
+const SPECIES: readonly Species[] = ['cat', 'dog', 'turtle', 'bird', 'fish', 'other']
 const MOODS: readonly Mood[] = ['idle', 'blink', 'work', 'happy', 'love', 'sleep']
 
 // The paw: s shadow, w fur, b pads.
@@ -108,6 +109,9 @@ export const checkCat = (value: unknown): string[] => {
   const found = [
     ...checkText(value.name, 'name'),
     ...checkText(value.about, 'about'),
+    ...(value.species === undefined || SPECIES.includes(value.species as Species)
+      ? []
+      : [`species must be one of ${SPECIES.join(', ')}`]),
     ...(value.english === undefined || typeof value.english === 'string' ? [] : ['english must be a text']),
     ...(value.aliases === undefined ||
     (Array.isArray(value.aliases) && value.aliases.every(one => typeof one === 'string'))

@@ -1,7 +1,7 @@
 // Regression tests for the review findings. Each asserts the CORRECT behaviour, so it fails while the bug is there.
 import { expect, mock, test } from 'claude-code/testing'
 
-import { CATS } from '../hooks/cats'
+import { PETS as CATS } from '../hooks/pets/index'
 import { checkCat } from '../hooks/compose'
 
 const FOLDER = '/home/me/.claude/prompt-pets'
@@ -115,7 +115,7 @@ test('1a checkCat names wrong aliases and english', async () => {
 
 test('1b an own cat with wrong aliases does not break the command', async ($, on) => {
   await setup($, on, { files: { 'mikes.json': own({ aliases: 5 }) } })
-  expect(await run($, 'model pes')).toMatch(/^Modely: /)
+  expect(await run($, 'model drak')).toMatch(/^Modely:/)
   expect(await run($, 'pomoc')).toMatch(/mikes\.json: /)
 })
 
@@ -142,14 +142,14 @@ test('3 a command right after switching chats keeps the cat of that chat', async
 test('4 an own cat copied from a built-in one is listed by what chooses it', async ($, on) => {
   const dump = JSON.stringify({ ...CATS.zrzka, name: 'Garfield', about: 'Mine' })
   await setup($, on, { lang: 'en_US.UTF-8', files: { 'garfield.json': dump } })
-  const help = await run($, 'help')
+  const help = await run($, 'help cat')
   expect(help).toMatch(/\/pet model garfield +Mine \(your own\)/)
   expect(help.match(/\/pet model ginger /g)?.length).toBe(1)
 })
 
 test('4b an own cat named like the English name of a built-in one', async ($, on) => {
   await setup($, on, { lang: 'en_US.UTF-8', files: { 'ginger.json': own({ about: 'Mine' }) } })
-  const labels = [...(await run($, 'help')).matchAll(/\/pet model (\S+) /g)].map(one => one[1])
+  const labels = [...(await run($, 'help cat')).matchAll(/\/pet model (\S+) /g)].map(one => one[1])
   expect(new Set(labels).size).toBe(labels.length)
 })
 
@@ -202,7 +202,7 @@ test('5c the language can be switched though the command cannot be registered ag
     },
   })
   isBroken = true
-  expect(await run($, 'lang cs')).toBe('Kočka teď mluví česky.')
+  expect(await run($, 'lang cs')).toBe('Mazlíček teď mluví česky.')
 })
 
 test('6 a run without a person saves no chat', async ($, on) => {
@@ -223,11 +223,11 @@ test('7 names of object members are not cats', async ($, on) => {
   const before = await picture($)
   const answer = await run($, 'model constructor')
   expect({ answer, model: kept('model'), isDrawn: (await picture($)) !== '' }).toEqual({
-    answer: expect.stringMatching(/^Modely: /),
+    answer: expect.stringMatching(/^Modely:/),
     model: undefined,
     isDrawn: true,
   })
-  expect(await run($, 'model __proto__')).toMatch(/^Modely: /)
+  expect(await run($, 'model __proto__')).toMatch(/^Modely:/)
   expect(await picture($)).toBe(before)
 })
 

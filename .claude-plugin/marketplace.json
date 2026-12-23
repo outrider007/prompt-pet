@@ -6,7 +6,7 @@
     {
       "name": "prompt-pet",
       "source": "./",
-      "description": "A pixel pet beside your prompt. It blinks, paws along while Claude works, falls asleep when it is quiet, and shows its paw when you click it. Pick one of eight cats with /pet, or have Claude draw your own from a photo. In English and Czech."
+      "description": "A pixel pet beside your prompt: 41 cats, dogs, turtles, birds, fish and other animals. It blinks, moves along while Claude works, falls asleep when it is quiet, and has a trick of its own when you click it. Pick one with /pet, or have Claude draw your own from a photo. In English and Czech."
     }
   ]
 }

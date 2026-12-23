@@ -1,4 +1,4 @@
-import type { Cat, Rows } from '../types'
+import type { Cat, Rows } from '../../types'
 
 // The built-in cats, own pixel art after two memes: "Snow Leopard Paws at You"
 // and Meowl. One character is one pixel. What each stands for:
@@ -34,9 +34,7 @@ const sit = (head: Rows): Rows => [...head, ...OWL.body, OWL.branch]
 // The head one pixel lower, sunk between the shoulders.
 const duck = (head: Rows): Rows => [EMPTY, ...head, ...OWL.body.slice(1), OWL.branch]
 
-export const DEFAULT_CAT = 'snowmei'
-
-/** In the order a bare `/pet model` walks through them. */
+/** The cats with a paw, and Meowl. */
 export const CATS: Readonly<Record<string, Cat>> = {
   snowmei: {
     aliases: ['irbis', 'leopard'],

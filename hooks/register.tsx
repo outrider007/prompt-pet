@@ -1,12 +1,12 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Cat, Custom, Lang, Look } from '../types'
+import type { Cat, Custom, Lang, Look, Species } from '../types'
 
-import { CATS, DEFAULT_CAT } from './cats'
 import { loadCustom } from './custom'
+import { DEFAULT_PET, PETS, SPECIES } from './pets/index'
 import { draw, paint, SIZE } from './sprites'
-import { COMMAND, inLang, plain, TEXTS, VERBS } from './texts'
+import { COMMAND, inLang, plain, SPECIES_WORDS, TEXTS, VERBS } from './texts'
 
 const TICK_MS = 700
 const SLEEP_AFTER_MS = 3 * 60_000
@@ -19,7 +19,7 @@ const MAX_CHATS = 300
 const NO_CUSTOM: Custom = { cats: {}, problems: [] }
 
 const look = atom({ plugin: 'prompt-pet', key: 'look' } as const, { mood: 'idle', frame: 0 })
-const model = atom({ plugin: 'prompt-pet', key: 'model' } as const, DEFAULT_CAT)
+const model = atom({ plugin: 'prompt-pet', key: 'model' } as const, DEFAULT_PET)
 const names = atom({ plugin: 'prompt-pet', key: 'names' } as const, {})
 const lang = atom({ plugin: 'prompt-pet', key: 'lang' } as const, 'en')
 const custom = atom({ plugin: 'prompt-pet', key: 'custom' } as const, NO_CUSTOM)
@@ -38,7 +38,7 @@ const chatKey = (id: string) => `chat:${id}`
 /** What a person types to choose the cat, in their language. */
 const labelOf = (id: string, cats: Cats, inLanguage: Lang): string => {
   const cat = own(cats, id)
-  const english = inLanguage === 'en' && cat === own(CATS, id) ? cat?.english : undefined
+  const english = inLanguage === 'en' && cat === own(PETS, id) ? cat?.english : undefined
 
   return english === undefined || own(cats, english) !== undefined ? id : english
 }
@@ -52,6 +52,36 @@ const findCat = (text: string, cats: Cats): string | undefined => {
 
     return [cat?.english, ...(cat?.aliases ?? [])].some(one => one !== undefined && plain(one) === wanted)
   })
+}
+
+const speciesOf = (cat: Cat | undefined): Species => cat?.species ?? 'cat'
+
+const findSpecies = (text: string): Species | undefined =>
+  SPECIES.find(species => Object.values(SPECIES_WORDS[species]).some(words => words.includes(plain(text))))
+
+const onlySpecies = (cats: Cats, species: Species): Cats =>
+  Object.fromEntries(Object.entries(cats).filter(([, cat]) => speciesOf(cat) === species))
+
+const nextOf = (cats: Cats, current: string): string | undefined => {
+  const ids = Object.keys(cats)
+
+  return ids[(ids.indexOf(current) + 1) % ids.length]
+}
+
+/**
+ * The pet meant by the words after `/pet model`, or the species whose pets to
+ * list when there is none. A pet wins over a species with the same name.
+ */
+const choose = (words: readonly string[], cats: Cats, current: string): { id?: string; species?: Species } => {
+  const [first, ...rest] = words
+  if (first === undefined) return { id: nextOf(onlySpecies(cats, speciesOf(cats[current])), current) }
+  const whole = findCat(words.join('-'), cats)
+  if (whole !== undefined) return { id: whole }
+  const species = findSpecies(first)
+  if (species === undefined) return { id: findCat(first, cats) }
+  const inside = onlySpecies(cats, species)
+
+  return { id: rest.length === 0 ? nextOf(inside, current) : findCat(rest.join('-'), inside), species }
 }
 
 const readChat = async ($: EngineInterface, id: string): Promise<Chat | undefined> => {
@@ -143,6 +173,14 @@ const announce = async ($: EngineInterface, inLanguage: Lang): Promise<void> => 
   }
 }
 
+/** All pets there are; an own one that replaces a built-in one keeps its species. */
+const withBuiltIn = ({ cats: mine }: Custom): Cats => ({
+  ...PETS,
+  ...Object.fromEntries(
+    Object.entries(mine).map(([id, cat]) => [id, { ...cat, species: cat.species ?? speciesOf(own(PETS, id)) }]),
+  ),
+})
+
 /** Reads the person's own cats again; draws only when one changed. */
 const refreshCustom = async ($: EngineInterface): Promise<Cats> => {
   const fresh = await loadCustom($)
@@ -150,28 +188,62 @@ const refreshCustom = async ($: EngineInterface): Promise<Cats> => {
     await update($, custom, () => fresh)
   }
 
-  return { ...CATS, ...fresh.cats }
+  return withBuiltIn(fresh)
 }
 
-const overview = (cats: Cats, { cats: mine, problems }: Custom, current: string, inLanguage: Lang) => {
+type Row = readonly [string, string]
+
+const table = (rows: readonly Row[]): string[] => {
+  const width = Math.max(...rows.map(([command]) => command.length)) + 3
+
+  return rows.map(([command, what]) => `  ${command.padEnd(width)}${what}`)
+}
+
+const labelsOf = (cats: Cats, species: Species, inLanguage: Lang): string =>
+  Object.keys(onlySpecies(cats, species))
+    .map(id => labelOf(id, cats, inLanguage))
+    .join(', ')
+
+/** The names to choose from: of one species, or of all. */
+const modelList = (cats: Cats, inLanguage: Lang, species: Species | undefined): string => {
+  const wanted = species === undefined ? SPECIES : [species]
+  const lines = wanted.map(one => `  ${SPECIES_WORDS[one][inLanguage][0]}: ${labelsOf(cats, one, inLanguage)}`)
+
+  return [TEXTS[inLanguage].models, ...lines].join('\n')
+}
+
+/** Every pet of one species, with what it looks like. */
+const speciesHelp = (cats: Cats, mine: Cats, current: string, inLanguage: Lang, species: Species): string => {
   const t = TEXTS[inLanguage]
-  const models = Object.keys(cats).map(id => {
-    const about = inLang(cats[id]?.about, inLanguage) ?? inLang(cats[id]?.name, inLanguage) ?? ''
+  const rows = Object.entries(onlySpecies(cats, species)).map(([id, cat]): Row => {
+    const about = inLang(cat.about, inLanguage) ?? inLang(cat.name, inLanguage) ?? ''
     const notes = [about, own(mine, id) === undefined ? '' : `(${t.own})`, id === current ? t.sitsHere : '']
 
-    return [`${COMMAND} model ${labelOf(id, cats, inLanguage)}`, notes.filter(Boolean).join(' ')] as const
+    return [`${COMMAND} model ${labelOf(id, cats, inLanguage)}`, notes.filter(Boolean).join(' ')]
   })
-  const controls = t.rows.map(([verb, what]) => [`${COMMAND} ${verb}`.trimEnd(), what] as const)
-  const width = Math.max(...[...models, ...controls].map(([command]) => command.length)) + 3
-  const table = (rows: readonly (readonly [string, string])[]) =>
-    rows.map(([command, what]) => `  ${command.padEnd(width)}${what}`)
+
+  return [t.species, ...table(rows)].join('\n')
+}
+
+const overview = (cats: Cats, { problems }: Custom, sitsNow: string, inLanguage: Lang): string => {
+  const t = TEXTS[inLanguage]
+  const models = SPECIES.map(
+    (species): Row => [
+      `${COMMAND} model ${SPECIES_WORDS[species][inLanguage][0]}`,
+      labelsOf(cats, species, inLanguage),
+    ],
+  )
 
   return [
-    t.cats,
+    sitsNow,
+    '',
+    t.species,
     ...table(models),
     '',
+    ...t.tips,
+    '',
     t.controls,
-    ...table(controls),
+    ...table(t.rows.map(([verb, what]): Row => [`${COMMAND} ${verb}`.trimEnd(), what])),
     '',
     t.custom,
     ...(problems.length === 0 ? [] : ['', t.problems, ...problems.map(one => `  ${one}`)]),
@@ -213,7 +285,7 @@ export const register: Register = on => {
     if (held.version === 0) {
       const lastModel = await $.store.get('model')
       const lastHidden = (await $.store.get('isHidden')) === true
-      await update($, model, () => (typeof lastModel === 'string' ? lastModel : DEFAULT_CAT))
+      await update($, model, () => (typeof lastModel === 'string' ? lastModel : DEFAULT_PET))
       await update($, isHidden, () => lastHidden)
     }
     if (e.isInteractive) {
@@ -282,17 +354,13 @@ export const register: Register = on => {
     const inLanguage = await read($, lang)
     const t = TEXTS[inLanguage]
     const chosen = await read($, model)
-    const current = own(cats, chosen) === undefined ? DEFAULT_CAT : chosen
+    const current = own(cats, chosen) === undefined ? DEFAULT_PET : chosen
     const known = await read($, names)
     const nameOf = (id: string) => own(known, id) ?? inLang(own(cats, id)?.name, inLanguage) ?? id
 
     if (verb === 'model') {
-      const ids = Object.keys(cats)
-      const following = ids[(ids.indexOf(current) + 1) % ids.length]
-      const wanted = rest[0] === undefined ? following : findCat(rest[0], cats)
-      if (wanted === undefined) {
-        return say(t.models(ids.map(id => labelOf(id, cats, inLanguage)).join(', ')))
-      }
+      const { id: wanted, species } = choose(rest, cats, current)
+      if (wanted === undefined) return say(modelList(cats, inLanguage, species))
       await update($, model, () => wanted)
       await remember($, true)
 
@@ -331,12 +399,18 @@ export const register: Register = on => {
       return say(TEXTS[wanted].language)
     }
 
-    if (typed !== '') return say(overview(cats, await read($, custom), current, inLanguage))
+    if (typed !== '') {
+      const mine = await read($, custom)
+      const species = verb === 'help' ? findSpecies(rest[0] ?? '') : undefined
+      if (species !== undefined) return say(speciesHelp(cats, mine.cats, current, inLanguage, species))
+
+      return say(overview(cats, mine, t.sits(nameOf(current)), inLanguage))
+    }
 
     activeAt = await $.clock.now()
     loveUntil = activeAt + LOVE_MS
 
-    return say(t.purrs(nameOf(current)))
+    return say(t.pleased[speciesOf(own(cats, current))](nameOf(current)))
   })
 
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
@@ -346,7 +420,7 @@ export const register: Register = on => {
     const { Box, Client } = $.ui.resolve(e)
     const id = await read($, model)
     const mine = (await read($, custom)).cats
-    const cat = own(mine, id) ?? own(CATS, id) ?? CATS[DEFAULT_CAT]
+    const cat = own(mine, id) ?? own(PETS, id) ?? PETS[DEFAULT_PET]
     if (cat === undefined) return next(e)
     const seen = await read($, look)
 

@@ -11,14 +11,19 @@ export type Fill = { x: number; y: number; width: number; color: string }
 /** A drawing in filled boxes; `sign` stands in the top row, at column `x`. */
 export type Painting = { fills: Fill[]; sign?: Run & { x: number } }
 
+/** What `/pet model` groups the pets by. */
+export type Species = 'cat' | 'dog' | 'turtle' | 'bird' | 'fish' | 'other'
+
 /** Rows of a drawing: 13 characters each, one character per pixel. */
 export type Rows = readonly string[]
 
 /**
- * One cat, built in or read from a person's JSON file. The format is explained
+ * One pet of any species, built in or read from a person's JSON file. The format is explained
  * in skills/design-pet/SKILL.md.
  */
 export type Cat = {
+  /** A cat where it is left out. */
+  species?: Species
   /** What a built-in cat answers to in English, where its id is a Czech word. */
   english?: string
   aliases?: readonly string[]
