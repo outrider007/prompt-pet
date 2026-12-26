@@ -424,15 +424,30 @@ export const register: Register = on => {
     if (cat === undefined) return next(e)
     const seen = await read($, look)
 
+    const pet = (
+      <Client
+        key="pet"
+        module="./pet.tsx"
+        props={e.surface === 'desktop' ? { painting: paint(cat, seen) } : { rows: draw(cat, seen) }}
+        width={SIZE.width}
+        height={SIZE.height}
+      />
+    )
+    if (e.surface === 'desktop') {
+      return (
+        <Box flexDirection="column" width={SIZE.width}>
+          {pet}
+        </Box>
+      )
+    }
+
+    // With no status line the terminal has a row less than the pet needs, and
+    // would cut its ears. Floating, it stands on the same foot and reaches over.
     return (
-      <Box flexDirection="column" width={SIZE.width}>
-        <Client
-          key="pet"
-          module="./pet.tsx"
-          props={e.surface === 'desktop' ? { painting: paint(cat, seen) } : { rows: draw(cat, seen) }}
-          width={SIZE.width}
-          height={SIZE.height}
-        />
+      <Box width={SIZE.width} height={1}>
+        <Box position="absolute" left={0} bottom={0} width={SIZE.width} height={SIZE.height}>
+          {pet}
+        </Box>
       </Box>
     )
   })

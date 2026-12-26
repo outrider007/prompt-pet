@@ -1,6 +1,6 @@
 {
   "name": "prompt-pet",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A pixel pet beside your prompt: 41 cats, dogs, turtles, birds, fish and other animals. It blinks, moves along while Claude works, falls asleep when it is quiet, and has a trick of its own when you click it. Pick one with /pet, or have Claude draw your own from a photo. In English and Czech.",
   "author": { "name": "outrider007" },
   "license": "MIT",

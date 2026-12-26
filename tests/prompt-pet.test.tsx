@@ -271,3 +271,22 @@ test('mistakes in a cat are named', async () => {
     'palette "g" must be one character with a #rrggbb color',
   ])
 })
+
+test('in the terminal it floats, so a missing status line does not cut its ears', async ($, on) => {
+  await setup($, on)
+  const ui = await ($ as any).ui.mount(cell('terminal'))
+  const [wrapped] = (await ui.drawn()).children
+  expect(wrapped.children[0]).toMatchObject({
+    type: 'Box',
+    props: { width: WIDTH, height: 1 },
+    children: [{ type: 'Box', props: { position: 'absolute', bottom: 0, width: WIDTH, height: HEIGHT / 2 } }],
+  })
+  await ui.unmount()
+})
+
+test('on the desktop it stays in its own cell', async ($, on) => {
+  await setup($, on)
+  const ui = await ($ as any).ui.mount(cell('desktop'))
+  expect(JSON.stringify(await ui.drawn())).not.toContain('absolute')
+  await ui.unmount()
+})
